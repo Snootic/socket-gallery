@@ -26,11 +26,11 @@ export const Lamp: React.FC<LampProps> = ({
   }, [targetPosition]);
 
   const lampTextures = useTexture({
-    map: "/src/assets/textures/lamp/blue_metal_plate_diff_1k.jpg",
-    aoMap: "/src/assets/textures/lamp/blue_metal_plate_arm_1k.jpg",
-    roughnessMap: "/src/assets/textures/lamp/blue_metal_plate_arm_1k.jpg",
-    metalnessMap: "/src/assets/textures/lamp/blue_metal_plate_arm_1k.jpg",
-    normalMap: "/src/assets/textures/lamp/blue_metal_plate_nor_gl_1k.jpg",
+    map: "textures/lamp/blue_metal_plate_diff_1k.jpg",
+    aoMap: "textures/lamp/blue_metal_plate_arm_1k.jpg",
+    roughnessMap: "textures/lamp/blue_metal_plate_arm_1k.jpg",
+    metalnessMap: "textures/lamp/blue_metal_plate_arm_1k.jpg",
+    normalMap: "textures/lamp/blue_metal_plate_nor_gl_1k.jpg",
   });
 
   return (
