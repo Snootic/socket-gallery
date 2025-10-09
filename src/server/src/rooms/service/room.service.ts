@@ -1,82 +1,51 @@
-import type { Socket } from "socket.io";
+import { randomBytes } from "node:crypto";
+import type { Room, RoomError, RoomSummary } from "../../../../shared/protocol";
 import { RoomRepository } from "../repository/room.repository";
-import { Room, Player } from '@types'
+
+export const ROOM_ID_PATTERN = /^[A-Za-z0-9_-]{6,32}$/;
+const MAX_NAME_LENGTH = 40;
 
 export class RoomService {
-  private repository: RoomRepository;
+  constructor(
+    private readonly repository: RoomRepository,
+    private readonly maxPlayers: number,
+  ) {}
 
-  constructor() {
-    this.repository = new RoomRepository()
+  list(): Promise<RoomSummary[]> {
+    return this.repository.list();
   }
 
-  async getAll() {
-    return await this.repository.getAll();
+  clearAll(): Promise<void> {
+    return this.repository.clearAll();
   }
 
-  async createRoom(roomName: string, host: Socket) {
-    const generateId = () => {
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-      let result = '';
-      for (let i = 0; i < 12; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
+  async create(rawName: unknown, hostId: string): Promise<Room> {
+    const name =
+      (typeof rawName === "string" ? rawName.trim().slice(0, MAX_NAME_LENGTH) : "") || "Gallery";
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const id = randomBytes(9).toString("base64url");
+      if (await this.repository.create(id, name, hostId, this.maxPlayers)) {
+        return (await this.repository.get(id))!;
       }
-      return result;
+    }
+    throw new Error("could not allocate a room id");
+  }
+
+  async join(roomId: unknown, socketId: string): Promise<{ room: Room } | { error: RoomError }> {
+    if (typeof roomId !== "string" || !ROOM_ID_PATTERN.test(roomId)) return { error: "invalid" };
+    const result = await this.repository.join(roomId, socketId);
+    if (result !== "ok") return { error: result };
+    const room = await this.repository.get(roomId);
+    return room ? { room } : { error: "not-found" };
+  }
+
+  async leave(socketId: string): Promise<{ roomId: string; room: Room | null } | null> {
+    const left = await this.repository.leave(socketId);
+    if (!left) return null;
+    return {
+      roomId: left.roomId,
+      room: left.remaining > 0 ? await this.repository.get(left.roomId) : null,
     };
-
-    const roomId = generateId();
-
-    const room: Room = {
-      id: roomId,
-      name: roomName,
-      host: host.id,
-      players: []
-    }
-
-    await this.repository.save(roomId, room);
-
-    return room;
-  }
-
-  async getRoom(roomId: string): Promise<Room | null> {
-    return await this.repository.getById(roomId);
-  }
-  
-  async setPlayer(player: Player, room: Room) {
-    room.players.push(player)
-
-    await this.repository.save(room.id, room)
-
-    return room
-  }
-
-  async findPeerRoom(player: Socket): Promise<Room | null> {
-    const rooms = await this.repository.getAll()
-
-    for (const room of rooms) {
-      if (room.players.some((p: Player) => p.id === player.id)) {
-        return room;
-      }
-    }
-
-    return null;
-  }
-
-  async removePlayer(player: Socket, room: Room) {
-    let idx = room.players.length
-
-    while (idx--) {
-      if (room.players[idx].id === player.id) {
-        room.players.splice(idx, 1);
-        break;
-      }
-    }
-
-    if (room.players.length < 1) {
-      await this.repository.remove(room.id)
-    } else {
-      await this.repository.save(room.id, room)
-    }
-
-    return room
   }
 }

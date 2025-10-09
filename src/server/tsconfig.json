@@ -3,14 +3,12 @@
     "target": "ES2023",
     "lib": ["ES2023"],
     "module": "CommonJS",
+    "moduleResolution": "node",
+    "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "outDir": "./dist",
-    "baseUrl": ".",
-    "paths": {
-      "@types": ["../types/index"]
-    }
+    "rootDir": "..",
+    "outDir": "./dist"
   },
-  "include": ["src/**/*", "../types/**/*"],
+  "include": ["src/**/*", "../shared/**/*"]
 }
