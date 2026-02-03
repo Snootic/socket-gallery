@@ -1,8 +1,11 @@
 import { Suspense, useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
+import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import { buildStaticColliders } from "../gallery/layout";
 import { uiState, useInput } from "../input/input";
 import { CollisionWorld } from "../physics/collisionWorld";
+import { LOW_POWER } from "../lib/device";
 import { CollisionContext } from "./common";
 import { Displays } from "./Displays";
 import { GalleryRoom } from "./GalleryRoom";
@@ -45,6 +48,11 @@ export function GalleryScene() {
         <PlacementGhost />
         <InteractionProbe />
 
+        <EffectComposer multisampling={LOW_POWER ? 0 : 4}>
+          <Bloom mipmapBlur intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.15} />
+          <Vignette offset={0.3} darkness={0.5} />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
       </>
     </CollisionContext.Provider>
   );
