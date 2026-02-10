@@ -61,3 +61,11 @@ h1 {
     color: #535bf2;
   }
 }
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  touch-action: none;
+}

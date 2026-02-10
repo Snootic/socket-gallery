@@ -1,86 +1,72 @@
-import { MeshesProvider } from "../../Providers/meshesProvider";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { useParams } from "react-router-dom";
-import { useRef } from "react";
-import { Box, Container } from "@mui/material";
-import { useTheme, type Theme } from "@mui/material/styles";
-import { useSocket } from "../../hooks/useSocket";
-import { HostScene } from "./host";
-import { GuestScene } from "./guest";
-import { SocketContext } from "../../hooks/socketProvider";
+import { NoToneMapping } from "three";
+import { useNavigate, useParams } from "react-router-dom";
+import { Box } from "@mui/material";
+import { inventory } from "../../assets/inventory";
+import { GallerySession } from "../../net/session";
+import { SessionContext } from "../../net/sessionContext";
+import { GalleryScene } from "../../scene/GalleryScene";
+import { ErrorBoundary } from "../../ui/ErrorBoundary";
+import { Hud } from "../../ui/Hud";
+import { InventoryDrawer } from "../../ui/InventoryDrawer";
+import { Input, InputContext, uiState } from "../../input/input";
+import { isTouch } from "../../lib/device";
+import { TouchControls } from "../../ui/TouchControls";
+import { cancelPlacement } from "../../world/placement";
 
-function Gallery() {
-  const theme = useTheme();
-  const styles = getStyles(theme);
+export default function Gallery() {
   const { roomId } = useParams();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const navigate = useNavigate();
+  const initialRoomId = useRef(roomId);
+  const navigateRef = useRef(navigate);
+  const [session, setSession] = useState<GallerySession | null>(null);
+  const input = useMemo(() => new Input(), []);
 
-  const socketState = useSocket(roomId);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const next = new GallerySession(initialRoomId.current);
+    setSession(next);
+
+    void (async () => {
+      await inventory.load();
+      if (cancelled) return;
+      const room = await next.start();
+      if (!cancelled && room && !initialRoomId.current) {
+        navigateRef.current(`/gallery/${room.id}`, { replace: true });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      next.close();
+      cancelPlacement();
+      uiState.set({ inventoryOpen: false });
+      setSession(null);
+    };
+  }, []);
+
+  if (!session) return null;
+  const leave = () => navigate("/");
 
   return (
-    <Box component="main">
-      <Container sx={styles.ui}>
-          <Box sx={{ fontWeight: "bold" }}>Session Info</Box>
-          <Box>
-            <strong>Room:</strong>{" "}
-            {socketState.room ? socketState.room.id : <span style={{ color: "#888" }}>Loading...</span>}
-          </Box>
-          <Box>
-            <strong>User ID:</strong>{" "}
-            {socketState.socket ? socketState.socket.id : <span style={{ color: "#888" }}>Loading...</span>}
-          </Box>
-      </Container>
-      <Box
-        sx={{
-          width: '10px',
-          height: '10px',
-          border: '2px solid white',
-          borderRadius: '50%',
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-          zIndex: 101,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-      </Box>
-      <MeshesProvider>
-        <SocketContext.Provider value={socketState}>
-          <Canvas
-            id="canvas"
-            ref={canvasRef}
-            style={styles.canvas}
-            onClick={() => {
-              if (canvasRef.current) {
-                canvasRef.current.requestPointerLock();
-              }
-            }}
-            shadows={"soft"}
-          >
-            {roomId ? <GuestScene /> : <HostScene />}
+    <SessionContext.Provider value={session}>
+      <InputContext.Provider value={input}>
+      <Box component="main" sx={{ position: "fixed", inset: 0, display: "block", minHeight: 0 }}>
+        <ErrorBoundary onBack={leave}>
+          <Canvas shadows dpr={isTouch ? [1, 1.5] : [1, 1.75]} gl={{ toneMapping: NoToneMapping }} camera={{ fov: 75, near: 0.05, far: 100 }} style={{ position: "absolute", inset: 0 }}>
+            <GalleryScene />
           </Canvas>
-        </SocketContext.Provider>
-      </MeshesProvider>
-    </Box>
+          <Hud onLeave={leave} />
+          {isTouch && <TouchControls />}
+          <InventoryDrawer />
+        </ErrorBoundary>
+      </Box>
+      </InputContext.Provider>
+    </SessionContext.Provider>
   );
 }
-
-const getStyles = (theme: Theme) => ({
-  ui: {
-    position: "absolute",
-    zIndex: 100,
-    top: 0,
-    // userSelect: "none",
-    color: theme.palette.text.primary,
-  },
-  canvas: {
-    height: "100vh",
-    width: "100vw",
-  },
-});
-
-export default Gallery;

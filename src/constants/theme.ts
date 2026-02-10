@@ -44,59 +44,30 @@ const commonSettings: ThemeOptions = {
     },
 };
 
-export const getTheme = (mode: "light" | "dark") => {
-  const theme = createTheme({
-    palette: {
-      mode,
-      ...(mode === "dark"
-        ? {
-            background: {
-              default: "#242424",
-              paper: "#2f4f4f"
-            },
-            input: {
-              main: "#1c2b2bff",
-              hover: "#2a3f3fff",
-              border: "#7e7e7eff"
-            },
-            info: {
-              main: "#5c04ff",
-            },
-            text: {
-              primary: "#e0e0e0",
-              secondary: "#ffffff",
-            },
-            green: {
-              light: "#00dfae",
-              main: "#078f5b",
-              dark: "#035338"
-            }
-          }
-        : {
-            background: {
-              default: "#ffffff",
-              paper: "#f5f5f5",
-            },
-            input: {
-              main: "#e0f7fa",
-              hover: "#a8b6b8ff",
-              border: "#7e7e7eff"
-            },
-            info: {
-              main: "#5c04ff",
-            },
-            text: {
-              primary: "#000000",
-              secondary: "#242424",
-            },
-            green: {
-              light: "#00dfae",
-              main: "#078f5b",
-              dark: "#035338"
-            }
-          }),
+export const theme = createTheme({
+  palette: {
+    mode: "dark",
+    background: {
+      default: "#242424",
+      paper: "#2f4f4f",
     },
-    ...commonSettings,
-  });
-  return theme;
-};
+    input: {
+      main: "#1c2b2bff",
+      hover: "#2a3f3fff",
+      border: "#7e7e7eff",
+    },
+    info: {
+      main: "#5c04ff",
+    },
+    text: {
+      primary: "#e0e0e0",
+      secondary: "#ffffff",
+    },
+    green: {
+      light: "#00dfae",
+      main: "#078f5b",
+      dark: "#035338",
+    },
+  },
+  ...commonSettings,
+});
