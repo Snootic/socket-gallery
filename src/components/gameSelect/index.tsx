@@ -1,31 +1,31 @@
 import type React from "react";
-import type { Room } from "../../types";
-import {Box} from "@mui/material"
+import { Box } from "@mui/material";
 import { useTheme, type Theme } from "@mui/material/styles";
+import type { RoomSummary } from "../../shared/protocol";
 
 type SelectProps = {
-  values: Room[]
-  selectedValue: Room
-  setSelectedvalue: React.Dispatch<React.SetStateAction<Room>>
-}
+  values: RoomSummary[];
+  onSelect: (room: RoomSummary) => void;
+};
 
-export const GameSelect: React.FC<SelectProps> = (props) => {
+export const GameSelect: React.FC<SelectProps> = ({ values, onSelect }) => {
   const theme = useTheme();
   const styles = getStyles(theme);
 
+  if (values.length === 0) {
+    return <Box sx={{ ...styles.option, cursor: "default", opacity: 0.7 }}>No open galleries right now</Box>;
+  }
+
   return (
-    <Box component='div' sx={styles.select}>
-      {props.values.map((host) => (
+    <Box component="div" sx={styles.select}>
+      {values.map((room) => (
         <Box
-          component='div'
-          key={host.id}
-          sx={{
-            ...styles.option,
-            "&:hover": styles.optionHover,
-          }}
-          onClick={() => props.setSelectedvalue(host)}
+          component="div"
+          key={room.id}
+          sx={{ ...styles.option, "&:hover": styles.optionHover }}
+          onClick={() => onSelect(room)}
         >
-          {host.name} [{host.id}]
+          {room.name} [{room.id}] · {room.playerCount}/{room.maxPlayers}
         </Box>
       ))}
     </Box>
@@ -38,11 +38,11 @@ const getStyles = (theme: Theme) => ({
     position: "relative",
     flexDirection: "column",
     boxSizing: "border-box",
-    width: "192px",
+    width: "100%",
     borderRadius: "8px",
     backgroundColor: theme.palette.input.main,
     maxHeight: "180px",
-    overflowY: "auto"
+    overflowY: "auto",
   },
   option: {
     cursor: "pointer",
@@ -55,6 +55,7 @@ const getStyles = (theme: Theme) => ({
     borderColor: theme.palette.input.main,
     transition: "border-color 0.35s",
     padding: "4px",
+    fontSize: "0.85rem",
   },
   optionHover: {
     backgroundColor: theme.palette.input.hover,

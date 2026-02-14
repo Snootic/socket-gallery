@@ -1,95 +1,66 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Button, InputBase, Box } from "@mui/material";
-import { GameSelect } from "../../components";
 import { useTheme, type Theme } from "@mui/material/styles";
 import { useNavigate } from "react-router-dom";
+import { GameSelect } from "../../components/gameSelect";
 import { signalingServer } from "../../constants/server";
-import { useRooms } from "../../hooks/useRooms";
+import type { RoomSummary } from "../../shared/protocol";
+
+const ROOM_REFRESH_MS = 5000;
 
 export default function MainMenu() {
-  const [showRoomsVisible, setShowRoomsVisible] = React.useState(false);
-  const [host, setHost] = React.useState<string>("");
-  const { roomList: [rooms, setRooms], room: [room, setRoom] } = useRooms();
+  const [showRooms, setShowRooms] = useState(false);
+  const [code, setCode] = useState("");
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const navigate = useNavigate();
-
-  const handleShowRooms = () => {
-    setShowRoomsVisible(!showRoomsVisible);
-  };
 
   const theme = useTheme();
   const styles = getStyles(theme);
 
-  const handleJoinRoom = () => {
-    if (!host && !room) {
-      console.log("NONE");
-      return null;
-    }
+  useEffect(() => {
+    if (!showRooms) return;
+    let live = true;
+    const load = () =>
+      fetch(`${signalingServer}/rooms`)
+        .then((res) => res.json())
+        .then((data) => live && setRooms(Array.isArray(data) ? data : []))
+        .catch(() => live && setRooms([]));
+    void load();
+    const timer = setInterval(load, ROOM_REFRESH_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [showRooms]);
 
-    navigate(`/gallery/${host || room.id}`);
+  const join = (input: string) => {
+    const id = input.trim().split("/").filter(Boolean).pop();
+    if (id) navigate(`/gallery/${encodeURIComponent(id)}`);
   };
-
-  useEffect(() => {
-    fetch(`${signalingServer}/rooms`)
-      .then((res) => res.json())
-      .then((data) => (Array.isArray(data) ? setRooms(data) : setRooms([])))
-      .catch(() => setRooms([]));
-  }, []);
-
-  useEffect(() => {
-    handleJoinRoom();
-  }, [room]);
 
   return (
     <Box component="main" sx={styles.main}>
       <Box component="div" sx={styles.menu}>
-        <Button
-          variant="contained"
-          onClick={() => navigate("/gallery")}
-          sx={{ width: "50%" }}
-        >
+        <Button variant="contained" onClick={() => navigate("/gallery")} sx={{ width: "50%" }}>
           Host a Gallery
         </Button>
-        <Button
-          variant="contained"
-          onClick={handleShowRooms}
-          sx={{ width: "50%" }}
-        >
+        <Button variant="contained" onClick={() => setShowRooms((v) => !v)} sx={{ width: "50%" }}>
           Join a Gallery
         </Button>
-        {showRoomsVisible && (
-          <Box
-            component="div"
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              width: "50%",
-              gap: "5px",
-            }}
-          >
-            <Box
-              component="div"
-              sx={{ display: "flex", flexDirection: "row", gap: 1 }}
-            >
+        {showRooms && (
+          <Box component="div" sx={{ display: "flex", flexDirection: "column", width: "70%", gap: "5px" }}>
+            <Box component="div" sx={{ display: "flex", flexDirection: "row", gap: 1 }}>
               <InputBase
-                placeholder="Game Code"
-                value={host}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setHost(e.target.value)
-                }
+                placeholder="Gallery code or link"
+                value={code}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && join(code)}
               />
-              <Button
-                variant="contained"
-                onClick={() => handleJoinRoom()}
-                sx={{ width: "35%" }}
-              >
+              <Button variant="contained" onClick={() => join(code)} sx={{ width: "35%" }}>
                 Join
               </Button>
             </Box>
-            <GameSelect
-              values={rooms}
-              selectedValue={room}
-              setSelectedvalue={setRoom}
-            />
+            <GameSelect values={rooms} onSelect={(room) => join(room.id)} />
           </Box>
         )}
       </Box>
@@ -100,7 +71,7 @@ export default function MainMenu() {
 const getStyles = (theme: Theme) => ({
   menu: {
     width: "400px",
-    height: "400px",
+    minHeight: "400px",
     flexDirection: "column",
     borderRadius: "8px",
     border: "1px solid #00dfae",
@@ -110,6 +81,7 @@ const getStyles = (theme: Theme) => ({
     background: `linear-gradient(160deg, ${theme.palette.background.paper} 20%, ${theme.palette.green.dark} 90%)`,
     backdropFilter: "blur(100px)",
     gap: "10px",
+    padding: "16px 0",
   },
   main: {
     display: "flex",
