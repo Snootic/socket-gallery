@@ -1,0 +1,17 @@
+export const starterItems: { name: string; file: string }[] = [
+  { name: "Toy Car", file: "ToyCar.glb" },
+  { name: "Rubber Duck", file: "Duck.glb" },
+  { name: "Boom Box", file: "BoomBox.glb" },
+  { name: "Fox", file: "Fox.glb" },
+  { name: "Lantern", file: "Lantern.glb" },
+  { name: "Antique Camera", file: "AntiqueCamera.glb" },
+  { name: "Chronograph Watch", file: "ChronographWatch.glb" },
+  { name: "Barramundi Fish", file: "BarramundiFish.glb" },
+  { name: "Avocado", file: "Avocado.glb" },
+  { name: "Sunflowers", file: "sunflowers.jpg" },
+  { name: "The Scream", file: "the-scream.jpg" },
+  { name: "Water Lilies", file: "water-lilies.jpg" },
+  { name: "The Milkmaid", file: "milkmaid.jpg" },
+  { name: "Red Fuji", file: "red-fuji.jpg" },
+  { name: "Whistler's Mother", file: "whistlers-mother.jpg" },
+];
