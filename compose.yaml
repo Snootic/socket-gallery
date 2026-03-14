@@ -1,0 +1,75 @@
+name: socket-gallery
+services:
+  gallery-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: gallery-web:local
+    container_name: gallery-web
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 64m
+    networks:
+      - local
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=local"
+      - "traefik.http.routers.gallery.rule=Host(`gallery.coisas-mais-estranhas.com.br`)"
+      - "traefik.http.routers.gallery.tls=true"
+      - "traefik.http.services.gallery.loadbalancer.server.port=8080"
+      - "cloudflare.domain=coisas-mais-estranhas.com.br"
+      - "cloudflare.subdomain=gallery"
+      - "cloudflare.type=CNAME"
+      - "cloudflare.proxied=true"
+
+  gallery-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    image: gallery-api:local
+    container_name: gallery-api
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    environment:
+      PORT: 3001
+      CORS_ORIGIN: https://gallery.coisas-mais-estranhas.com.br
+      REDIS_HOST: redis
+      REDIS_USERNAME: gallery
+      REDIS_PASSWORD: ${GALLERY_REDIS_PASSWORD:?set GALLERY_REDIS_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - local
+      - restricted
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=local"
+      - "traefik.http.routers.galleryapi.rule=Host(`galleryapi.coisas-mais-estranhas.com.br`)"
+      - "traefik.http.routers.galleryapi.tls=true"
+      - "traefik.http.services.galleryapi.loadbalancer.server.port=3001"
+      - "cloudflare.domain=coisas-mais-estranhas.com.br"
+      - "cloudflare.subdomain=galleryapi"
+      - "cloudflare.type=CNAME"
+      - "cloudflare.proxied=true"
+
+networks:
+  local:
+    external: true
+  restricted:
+    external: true
